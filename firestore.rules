@@ -1,0 +1,371 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'tayebkjl@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (
+          isVerifiedUser()
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string
+        && slug.size() >= 1
+        && slug.size() <= 60
+        && slug.matches('^[a-z0-9][a-z0-9_-]{0,59}$');
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidHttpUrl(url) {
+      return url is string
+        && url.size() >= 8
+        && url.size() <= 2048
+        && url.matches('^https?://.+');
+    }
+
+    // Validation Blueprints
+    function isValidAdminDoc(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'createdAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && isOptionalString(data, 'displayName', 120)
+        && isOptionalString(data, 'photoURL', 1024)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShortLink(data, slug) {
+      return data.keys().hasAll([
+          'slug',
+          'title',
+          'destinationUrl',
+          'status',
+          'isDemo',
+          'ownerUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug',
+          'title',
+          'destinationUrl',
+          'utmSource',
+          'utmMedium',
+          'utmCampaign',
+          'status',
+          'isDemo',
+          'ownerUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.slug is string
+        && data.slug == slug
+        && isValidSlug(data.slug)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && isValidHttpUrl(data.destinationUrl)
+        && isOptionalString(data, 'utmSource', 80)
+        && isOptionalString(data, 'utmMedium', 80)
+        && isOptionalString(data, 'utmCampaign', 100)
+        && data.status in ['active', 'paused']
+        && data.isDemo is bool
+        && data.ownerUid is string
+        && data.ownerUid.size() >= 1
+        && data.ownerUid.size() <= 128
+        && data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVisitPayload(data) {
+      return data.keys().hasAll([
+          'linkSlug',
+          'timestamp',
+          'platform',
+          'countryCode',
+          'countryName',
+          'city',
+          'deviceType',
+          'browser',
+          'os',
+          'visitorHash',
+          'isBot',
+          'isDemo'
+        ])
+        && data.keys().hasOnly([
+          'linkSlug',
+          'linkTitle',
+          'timestamp',
+          'referrerUrl',
+          'platform',
+          'shareChannel',
+          'countryCode',
+          'countryName',
+          'region',
+          'city',
+          'deviceType',
+          'browser',
+          'os',
+          'visitorHash',
+          'isBot',
+          'isDemo'
+        ])
+        && isValidSlug(data.linkSlug)
+        && isOptionalString(data, 'linkTitle', 140)
+        && data.timestamp is timestamp
+        && isOptionalString(data, 'referrerUrl', 512)
+        && data.platform in ['facebook', 'x', 'linkedin', 'whatsapp', 'telegram', 'google', 'direct', 'other']
+        && isOptionalString(data, 'shareChannel', 30)
+        && data.countryCode is string
+        && data.countryCode.size() == 2
+        && data.countryName is string
+        && data.countryName.size() >= 1
+        && data.countryName.size() <= 80
+        && isOptionalString(data, 'region', 80)
+        && data.city is string
+        && data.city.size() >= 1
+        && data.city.size() <= 80
+        && data.deviceType in ['mobile', 'desktop', 'tablet']
+        && data.browser is string
+        && data.browser.size() >= 1
+        && data.browser.size() <= 60
+        && data.os is string
+        && data.os.size() >= 1
+        && data.os.size() <= 60
+        && data.visitorHash is string
+        && data.visitorHash.size() >= 8
+        && data.visitorHash.size() <= 64
+        && data.isBot is bool
+        && data.isDemo is bool;
+    }
+
+    function isValidShareEvent(data) {
+      return data.keys().hasAll([
+          'linkSlug',
+          'channel',
+          'source',
+          'shareCount',
+          'timestamp',
+          'isDemo',
+          'ownerUid'
+        ])
+        && data.keys().hasOnly([
+          'linkSlug',
+          'linkTitle',
+          'channel',
+          'source',
+          'shareCount',
+          'note',
+          'externalRef',
+          'timestamp',
+          'isDemo',
+          'ownerUid'
+        ])
+        && isValidSlug(data.linkSlug)
+        && isOptionalString(data, 'linkTitle', 140)
+        && data.channel in ['facebook', 'x', 'linkedin', 'whatsapp', 'telegram', 'other']
+        && data.source in ['manual', 'webhook', 'api']
+        && data.shareCount is int
+        && data.shareCount >= 1
+        && data.shareCount <= 100000
+        && isOptionalString(data, 'note', 300)
+        && isOptionalString(data, 'externalRef', 120)
+        && data.timestamp is timestamp
+        && data.isDemo is bool
+        && data.ownerUid is string
+        && data.ownerUid.size() >= 1
+        && data.ownerUid.size() <= 128
+        && data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Admin registry (only verified admins can read/manage; evaluation order: auth -> static -> relational)
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidAdminDoc(incoming(), userId)
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidAdminDoc(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role'])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(userId) && isAdmin();
+    }
+
+    // Private user profiles (PII isolation)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'updatedAt'])
+        && (isOwner(userId) || isAdmin());
+      allow delete: if isVerifiedUser() && isValidId(userId) && isAdmin();
+    }
+
+    // Short tracked links: public single-doc get for /r/:slug redirect; admin-only list/write
+    match /links/{slug} {
+      allow get: if isValidSlug(slug);
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidSlug(slug)
+        && isValidShortLink(incoming(), slug)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt == request.time
+        && (incoming().isDemo == true || incoming().createdAt == request.time)
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidSlug(slug)
+        && isValidShortLink(incoming(), slug)
+        && incoming().slug == existing().slug
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'destinationUrl',
+          'utmSource',
+          'utmMedium',
+          'utmCampaign',
+          'status',
+          'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidSlug(slug) && isAdmin();
+    }
+
+    // Visit telemetry: immutable; public validated create strictly for active real links; admin-only read/delete
+    match /visits/{visitId} {
+      allow get: if isVerifiedUser() && isValidId(visitId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(visitId)
+        && isValidVisitPayload(incoming())
+        && exists(/databases/$(database)/documents/links/$(incoming().linkSlug))
+        && (
+          (
+            incoming().isDemo == false
+            && incoming().timestamp == request.time
+            && get(/databases/$(database)/documents/links/$(incoming().linkSlug)).data.status == 'active'
+          )
+          || (
+            isVerifiedUser()
+            && incoming().isDemo == true
+            && incoming().timestamp <= request.time
+            && isAdmin()
+          )
+        );
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(visitId) && isAdmin();
+    }
+
+    // Logged share events: admin only
+    match /shareEvents/{eventId} {
+      allow get: if isVerifiedUser() && isValidId(eventId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidShareEvent(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().timestamp <= request.time
+        && (incoming().isDemo == true || incoming().timestamp == request.time)
+        && exists(/databases/$(database)/documents/links/$(incoming().linkSlug))
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidShareEvent(incoming())
+        && incoming().linkSlug == existing().linkSlug
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().timestamp == existing().timestamp
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'channel',
+          'source',
+          'shareCount',
+          'note',
+          'externalRef'
+        ])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(eventId) && isAdmin();
+    }
+  }
+}

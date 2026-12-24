@@ -1,0 +1,6 @@
+{
+  "name": "লিংকপাল্স মিনি",
+  "description": "বাংলা লিংক অ্যানালিটিক্স, রিডাইরেক্ট টেলিমেট্রি ও শেয়ার ট্র্যাকিং ড্যাশবোর্ড।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

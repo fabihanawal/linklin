@@ -1,0 +1,309 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicitly assigned administrator role record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile information.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "ShortLink": {
+      "title": "ShortLink",
+      "description": "Shortened tracked redirect link keyed by URL slug.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,59}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "destinationUrl": {
+          "type": "string",
+          "format": "uri",
+          "minLength": 8,
+          "maxLength": 2048,
+          "pattern": "^https?://.+"
+        },
+        "utmSource": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "utmMedium": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "utmCampaign": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused"]
+        },
+        "isDemo": {
+          "type": "boolean"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "title",
+        "destinationUrl",
+        "status",
+        "isDemo",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VisitTelemetry": {
+      "title": "VisitTelemetry",
+      "description": "Privacy-safe redirect visit telemetry event without raw IP storage.",
+      "type": "object",
+      "properties": {
+        "linkSlug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,59}$"
+        },
+        "linkTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "referrerUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "facebook",
+            "x",
+            "linkedin",
+            "whatsapp",
+            "telegram",
+            "google",
+            "direct",
+            "other"
+          ]
+        },
+        "shareChannel": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "countryCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 2
+        },
+        "countryName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "region": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["mobile", "desktop", "tablet"]
+        },
+        "browser": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "os": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "visitorHash": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64
+        },
+        "isBot": {
+          "type": "boolean"
+        },
+        "isDemo": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "linkSlug",
+        "timestamp",
+        "platform",
+        "countryCode",
+        "countryName",
+        "city",
+        "deviceType",
+        "browser",
+        "os",
+        "visitorHash",
+        "isBot",
+        "isDemo"
+      ]
+    },
+    "ShareEvent": {
+      "title": "ShareEvent",
+      "description": "Manually or webhook/API logged social share event separate from redirect clicks.",
+      "type": "object",
+      "properties": {
+        "linkSlug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,59}$"
+        },
+        "linkTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["facebook", "x", "linkedin", "whatsapp", "telegram", "other"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["manual", "webhook", "api"]
+        },
+        "shareCount": {
+          "type": "integer"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "externalRef": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "isDemo": {
+          "type": "boolean"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "linkSlug",
+        "channel",
+        "source",
+        "shareCount",
+        "timestamp",
+        "isDemo",
+        "ownerUid"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role documents keyed by Firebase Auth UID."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolated to owner and admin."
+    },
+    "/links/{slug}": {
+      "schema": { "$ref": "#/entities/ShortLink" },
+      "description": "Tracked short links keyed by slug; public single-doc get for redirects, admin-only list/write."
+    },
+    "/visits/{visitId}": {
+      "schema": { "$ref": "#/entities/VisitTelemetry" },
+      "description": "Immutable redirect visit telemetry; public validated create for active links only, admin-only read/delete."
+    },
+    "/shareEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/ShareEvent" },
+      "description": "Admin-managed logged share events."
+    }
+  }
+}
